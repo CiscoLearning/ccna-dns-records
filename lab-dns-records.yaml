@@ -1,0 +1,261 @@
+annotations:
+  - border_color: '#00000000'
+    border_style: ''
+    color: '#000000'
+    rotation: 0
+    text_bold: false
+    text_content: 192.168.1.10
+    text_font: monospace
+    text_italic: false
+    text_size: 12
+    text_unit: pt
+    thickness: 1
+    type: text
+    x1: -350.0
+    y1: 55.0
+    z_index: 2
+  - border_color: '#00000000'
+    border_style: ''
+    color: '#000000'
+    rotation: 0
+    text_bold: false
+    text_content: 192.168.1.20
+    text_font: monospace
+    text_italic: false
+    text_size: 12
+    text_unit: pt
+    thickness: 1
+    type: text
+    x1: 280.0
+    y1: -145.0
+    z_index: 2
+  - border_color: '#00000000'
+    border_style: ''
+    color: '#000000'
+    rotation: 0
+    text_bold: false
+    text_content: 192.168.1.30
+    text_font: monospace
+    text_italic: false
+    text_size: 12
+    text_unit: pt
+    thickness: 1
+    type: text
+    x1: 280.0
+    y1: 255.0
+    z_index: 2
+  - border_color: '#00000000'
+    border_style: ''
+    color: '#000000'
+    rotation: 0
+    text_bold: false
+    text_content: dns.lab.example.com
+    text_font: monospace
+    text_italic: false
+    text_size: 12
+    text_unit: pt
+    thickness: 1
+    type: text
+    x1: -350.0
+    y1: 75.0
+    z_index: 2
+  - border_color: '#00000000'
+    border_style: ''
+    color: '#000000'
+    rotation: 0
+    text_bold: false
+    text_content: web.lab.example.com
+    text_font: monospace
+    text_italic: false
+    text_size: 12
+    text_unit: pt
+    thickness: 1
+    type: text
+    x1: 280.0
+    y1: 275.0
+    z_index: 2
+smart_annotations: []
+nodes:
+  - boot_disk_size: null
+    configuration: []
+    cpu_limit: null
+    cpus: null
+    data_volume: null
+    hide_links: false
+    id: n0
+    image_definition: null
+    label: switch
+    node_definition: unmanaged_switch
+    parameters: {}
+    ram: null
+    tags: []
+    x: 0
+    y: 0
+    interfaces:
+      - id: i0
+        label: port0
+        mac_address: null
+        type: physical
+        slot: 0
+      - id: i1
+        label: port1
+        mac_address: null
+        type: physical
+        slot: 1
+      - id: i2
+        label: port2
+        mac_address: null
+        type: physical
+        slot: 2
+  - boot_disk_size: null
+    configuration:
+      - name: hosts
+        content: |-
+          192.168.1.10 dns.lab.example.com
+          192.168.1.30 web.lab.example.com
+          192.168.1.40 mail.lab.example.com
+          fd00::10 dns6.lab.example.com
+          fd00::30 web6.lab.example.com
+      - name: dnsmasq.conf
+        content: |-
+          # DNS server for lab.example.com
+          no-resolv
+          no-poll
+
+          # Load A and AAAA records from hosts file
+          addn-hosts=/etc/banner_add_hosts
+
+          # Domain
+          local=/lab.example.com/
+          domain=lab.example.com
+
+          # CNAME record (alias: www points to web)
+          cname=www.lab.example.com,web.lab.example.com
+
+          # MX record (mail exchange for the domain)
+          mx-host=lab.example.com,mail.lab.example.com,10
+
+          # PTR records (reverse DNS lookups)
+          ptr-record=10.1.168.192.in-addr.arpa,dns.lab.example.com
+          ptr-record=30.1.168.192.in-addr.arpa,web.lab.example.com
+          ptr-record=40.1.168.192.in-addr.arpa,mail.lab.example.com
+
+          # Logging
+          log-queries
+          cache-size=1000
+      - name: boot.sh
+        content: |-
+          ip address add 192.168.1.10/24 dev eth0
+          ip link set dev eth0 up
+          ip -6 address add fd00::10/64 dev eth0
+          echo "READY" >/dev/console
+          exit 0
+    cpu_limit: null
+    cpus: null
+    data_volume: null
+    hide_links: false
+    id: n1
+    image_definition: dnsmasq-2-9-0
+    label: dns-server
+    node_definition: dnsmasq
+    parameters: {}
+    ram: null
+    tags: []
+    x: -300
+    y: 0
+    interfaces:
+      - id: i0
+        label: eth0
+        mac_address: null
+        type: physical
+        slot: 0
+  - boot_disk_size: null
+    configuration:
+      - name: node.cfg
+        content: |-
+          hostname client
+          USERNAME=cisco
+          PASSWORD=cisco
+          ip address add 192.168.1.20/24 dev eth0
+          ip link set dev eth0 up
+          ip -6 address add fd00::20/64 dev eth0
+          echo 'nameserver 192.168.1.10' > /etc/resolv.conf
+    cpu_limit: null
+    cpus: null
+    data_volume: null
+    hide_links: false
+    id: n2
+    image_definition: null
+    label: client
+    node_definition: alpine
+    parameters: {}
+    ram: null
+    tags: []
+    x: 300
+    y: -200
+    interfaces:
+      - id: i0
+        label: eth0
+        mac_address: null
+        type: physical
+        slot: 0
+  - boot_disk_size: null
+    configuration:
+      - name: node.cfg
+        content: |-
+          hostname web-server
+          USERNAME=cisco
+          PASSWORD=cisco
+          ip address add 192.168.1.30/24 dev eth0
+          ip link set dev eth0 up
+          ip -6 address add fd00::30/64 dev eth0
+          echo 'nameserver 192.168.1.10' > /etc/resolv.conf
+          mkdir -p /var/www
+          echo '<html><body><h1>web.lab.example.com</h1><p>DNS resolution works.</p></body></html>' > /var/www/index.html
+          httpd -p 80 -h /var/www
+    cpu_limit: null
+    cpus: null
+    data_volume: null
+    hide_links: false
+    id: n3
+    image_definition: null
+    label: web-server
+    node_definition: alpine
+    parameters: {}
+    ram: null
+    tags: []
+    x: 300
+    y: 200
+    interfaces:
+      - id: i0
+        label: eth0
+        mac_address: null
+        type: physical
+        slot: 0
+links:
+  - id: l0
+    n1: n1
+    n2: n0
+    i1: i0
+    i2: i0
+    conditioning: {}
+    label: dns-server-eth0<->switch-port0
+  - id: l1
+    n1: n2
+    n2: n0
+    i1: i0
+    i2: i1
+    conditioning: {}
+    label: client-eth0<->switch-port1
+  - id: l2
+    n1: n3
+    n2: n0
+    i1: i0
+    i2: i2
+    conditioning: {}
+    label: web-server-eth0<->switch-port2
+lab:
+  description: CCNA DNS record types tutorial - A, AAAA, CNAME, MX, NS, PTR with dnsmasq
+  notes: ''
+  title: DNS Records Lab
+  version: 0.3.0
